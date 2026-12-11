@@ -19,7 +19,7 @@ Is not: the rules themselves (they ship inside the package and trace back to the
 | `taste-lint lint --profile product --dry-run` | Every mechanical check, no key, no calls. Act findings already fail here. Always first. |
 | `taste-lint lint --profile product` | The run with Jev review notes. Needs the user’s `AI_GATEWAY_API_KEY` (Vercel AI Gateway). Results land in `results/lint-<timestamp>.json`; answers are cached under `results/cache`, so a rerun over unchanged files costs nothing. |
 | `taste-lint lint --profile code` | Source, tests and CI: performance, data access, test value and gaps, dead code, telemetry, sensitive data. Every rule here reports and never fails a run. |
-| `taste-lint lint --since origin/main --output sarif` | Only findings on changed lines, for code review tools. |
+| `taste-lint lint --profile product --since origin/main --output sarif` | Only findings on changed lines, for code review tools. |
 | `taste-lint lint <paths> --output json` | For scripts: findings, scorecard and usage on stdout, and an error as a `{ error, code, message }` envelope instead of text. `--output sarif` for code scanning. |
 | `taste-lint lint --url <url>` | Computed styles through style-capture and a local Chromium; `--selector` narrows the page. |
 | `taste-lint eval` and `taste-lint tune` | Precision, recall and calibration per rule on the labelled corpus; `tune --write` is the only thing that promotes a rule. |
