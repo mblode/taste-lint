@@ -173,6 +173,52 @@ Optional, at `taste-lint.config.json` in the project root. The editor schema shi
 
 `rules` adds rule directories laid out like `data/rules`: domain folders of YAML rules. Paths resolve from the project root; `~` and `$VARS` expand.
 
+`ruleStatus` sets a rule’s status for this project. `active` lets its findings fail a run; `review-only` keeps them as review notes. It wins over the packaged status. An unknown rule id fails the run, and a Jev candidate filter cannot be made `active`.
+
+```json
+{
+  "ruleStatus": {
+    "engineering-type-bypass": "active",
+    "typography-straight-quotes": "review-only"
+  }
+}
+```
+
+## Project rules
+
+`plugins` adds code rules that live in your own repository: checks that count or measure, written in TypeScript or JavaScript. Each entry is a module whose default export is an array of `CodeRuleSpec`. Paths resolve from the project root; `~` and `$VARS` expand. A `.ts` plugin runs through Node’s type stripping, so keep to erasable syntax (no `enum`).
+
+```ts title="taste/house.ts"
+import { hit, none } from "taste-lint";
+import type { CodeRuleSpec, Unit } from "taste-lint";
+
+const nestedCard = (unit: Unit) =>
+  /<Card[\s>][\s\S]*<Card[\s>]/u.test(unit.text)
+    ? hit("<Card> inside <Card>")
+    : none;
+
+const rules: CodeRuleSpec[] = [
+  {
+    categoryId: "visual-hierarchy",
+    check: nestedCard,
+    hint: "Use space or a heading inside the outer card.",
+    id: "house-nested-card",
+    scope: { include: ["**/*.tsx"] },
+    source: { line: 12, path: "TASTE.md", repo: "acme/web" },
+    title: "A card inside a card",
+    unit: ["source"],
+  },
+];
+
+export default rules;
+```
+
+```json
+{ "plugins": ["taste/house.ts"] }
+```
+
+A rule over `source` units names its files in `scope.include`. A plugin rule is `active` unless it sets `status`, so a hit fails the run. Its id must not clash with a packaged rule. `--only house-nested-card` runs it alone.
+
 Suppress one unit with `taste-lint-ignore: <rule-id>` on the line above. Projects that curl quotes at build time are detected; force it with `smartQuotesAtBuild`.
 
 ## Voice pack

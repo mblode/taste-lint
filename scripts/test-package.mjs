@@ -294,8 +294,72 @@ try {
   assert.equal(stylePreview.status, "dry-run");
   assert.equal(stylePreview.findings.length, 0);
   assert.equal(stylePreview.estimated.requests, 1);
+  // A consumer's own code rule, written in TypeScript against the package's
+  // public exports, loads through `plugins` and fails the run on a hit.
+  fs.mkdirSync(path.join(consumer, "taste"));
+  fs.writeFileSync(
+    path.join(consumer, "taste/house.ts"),
+    `import { hit, none } from "taste-lint";
+import type { CodeRuleSpec, Unit } from "taste-lint";
+
+const rules: CodeRuleSpec[] = [
+  {
+    categoryId: "visual-hierarchy",
+    check: (unit: Unit) => (unit.text.includes("<Card><Card>") ? hit("<Card><Card>") : none),
+    hint: "Use space or a heading inside the outer card.",
+    id: "house-nested-card",
+    scope: { include: ["**/*.tsx"] },
+    source: { line: 1, path: "TASTE.md", repo: "example/house" },
+    title: "A card inside a card",
+    unit: ["source"],
+  },
+];
+
+export default rules;
+`
+  );
+  fs.writeFileSync(
+    path.join(consumer, "nested.tsx"),
+    "export const B = () => <Card><Card>Two</Card></Card>;\n"
+  );
+  fs.writeFileSync(
+    path.join(consumer, "taste-lint.config.json"),
+    JSON.stringify({ plugins: ["taste/house.ts"] })
+  );
+  let pluginRun;
+  try {
+    execFileSync(
+      process.execPath,
+      [
+        cli,
+        "lint",
+        "nested.tsx",
+        "--root",
+        consumer,
+        "--only",
+        "house-nested-card",
+        "--output",
+        "json",
+        "--results-dir",
+        path.join(temporary, "results"),
+      ],
+      {
+        cwd: consumer,
+        encoding: "utf-8",
+        env,
+        stdio: ["ignore", "pipe", "pipe"],
+      }
+    );
+  } catch (error) {
+    pluginRun = error;
+  }
+  assert.equal(pluginRun?.status, 1, "A plugin rule hit must fail the run");
+  assert.deepEqual(
+    JSON.parse(pluginRun.stdout).ruleFindings.map((f) => f.ruleId),
+    ["house-nested-card"]
+  );
   console.log(
-    "Packed artifact passed: rules, dry-run lint, profile scope, key guard, scale evidence and semantic style planning verified offline."
+    "Packed artifact passed: rules, dry-run lint, profile scope, key guard, scale evidence, semantic style planning and a TypeScript plugin verified offline."
   );
 } finally {
   fs.rmSync(temporary, { force: true, recursive: true });

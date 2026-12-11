@@ -474,4 +474,12 @@ export interface Config {
   exclude: string[];
   /** Extra rule directories from the config, absolute. */
   rules?: string[];
+  /** Modules whose default export is an array of code rule specs, absolute. */
+  plugins?: string[];
+  /** Status per rule id, over the packaged status and tuning. */
+  ruleStatus?: Record<string, ConfigRuleStatus>;
 }
+
+/** The statuses a project may set for a rule: whether its act findings fail a run. */
+export const CONFIG_RULE_STATUSES = ["active", "review-only"] as const;
+export type ConfigRuleStatus = (typeof CONFIG_RULE_STATUSES)[number];
