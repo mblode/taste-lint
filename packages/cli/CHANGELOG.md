@@ -1,5 +1,11 @@
 # taste-lint
 
+## 0.8.0
+
+### Minor Changes
+
+- 820591c: Add `plugins` and `ruleStatus` to `taste-lint.config.json`. `plugins` loads code rules from modules in your own repository, so a team can keep house checks without forking the package. `ruleStatus` sets a rule to `active` or `review-only` for one project, so a review-only rule can fail a run (or an active one stop failing it). The package now exports `hit`, `none` and the `CodeRuleSpec` type for plugin authors.
+
 ## 0.7.0
 
 ### Minor Changes
