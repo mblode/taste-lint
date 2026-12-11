@@ -12,6 +12,8 @@ export { renderJson } from "./report/json.js";
 export { renderSarif } from "./report/sarif.js";
 export { renderTty } from "./report/tty.js";
 export { loadConfig } from "./lib/config.js";
+export { hit, none } from "./reduce/mechanical.js";
+export type { CodeRuleSpec } from "./rules/code/rule.js";
 export { runEval } from "./eval/metrics.js";
 export { splitFor } from "./eval/corpus.js";
 export { runTune } from "./eval/tune.js";

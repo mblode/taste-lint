@@ -1,12 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { parse } from "yaml";
 
 import { InputError } from "../lib/errors.js";
+import { toPosix } from "../lib/glob.js";
 import { RULE_STATUSES } from "../types.js";
-import type { Rule, Tuning, TuningEntry } from "../types.js";
+import type { ConfigRuleStatus, Rule, Tuning, TuningEntry } from "../types.js";
 import { CODE_RULES } from "./code/index.js";
+import { codeRule } from "./code/rule.js";
+import type { CodeRuleSpec } from "./code/rule.js";
 import { isCandidateRule } from "./review.js";
 import { validateRule } from "./validate.js";
 
@@ -102,6 +106,10 @@ export interface LoadOptions {
   only?: string[];
   /** More rule directories with the same domain-folder layout, such as a voice pack. */
   extraDirs?: string[];
+  /** Code rules from the project's plugins. */
+  extraRules?: Rule[];
+  /** The project's status per rule id; wins over the packaged status and tuning. */
+  ruleStatus?: Record<string, ConfigRuleStatus>;
 }
 
 const readYamlRules = (rulesDir: string): Rule[] => {
@@ -173,7 +181,7 @@ export const loadRules = (
   }
   // Code rules join the same list; a fresh object per load so the overlay
   // below never mutates the module constant.
-  for (const code of CODE_RULES) {
+  for (const code of [...CODE_RULES, ...(options.extraRules ?? [])]) {
     rules.push({ ...code, thresholds: { ...code.thresholds } });
   }
   for (const rule of rules) {
@@ -187,32 +195,37 @@ export const loadRules = (
     }
     seen.set(rule.id, rule.file);
     const overlay = tuning[rule.id];
-    if (
-      isCandidateRule(rule) &&
-      (rule.status === "active" || overlay?.status === "active")
-    ) {
+    const status =
+      options.ruleStatus?.[rule.id] ?? overlay?.status ?? rule.status;
+    if (isCandidateRule(rule) && status === "active") {
       throw new Error(
         `Candidate-only rule ${rule.id} cannot be active; add an evidence-based check before promotion.`
       );
     }
-    if (overlay) {
-      if (overlay.act !== undefined) {
-        if (!(overlay.act > rule.thresholds.review && overlay.act <= 1)) {
-          throw new Error(
-            `Invalid tuning for ${rule.id}: act must be above review and at most 1`
-          );
-        }
-        rule.thresholds = { ...rule.thresholds, act: overlay.act };
+    if (overlay?.act !== undefined) {
+      if (!(overlay.act > rule.thresholds.review && overlay.act <= 1)) {
+        throw new Error(
+          `Invalid tuning for ${rule.id}: act must be above review and at most 1`
+        );
       }
-      if (overlay.status) {
-        rule.status = overlay.status;
-      }
+      rule.thresholds = { ...rule.thresholds, act: overlay.act };
     }
+    rule.status = status;
   }
   for (const id of Object.keys(tuning)) {
     if (!seen.has(id)) {
       throw new Error(`tuning.json names unknown rule ${id}`);
     }
+  }
+  const unknown = Object.keys(options.ruleStatus ?? {}).filter(
+    (id) => !seen.has(id)
+  );
+  if (unknown.length > 0) {
+    throw new InputError(
+      "INVALID_CONFIG",
+      `taste-lint.config.json: ruleStatus names unknown rules ${unknown.join(", ")}.`,
+      { field: "ruleStatus", rules: unknown }
+    );
   }
   let out = rules;
   if (!options.allowDraft) {
@@ -231,4 +244,46 @@ export const loadRules = (
     out = out.filter((r) => wanted.has(r.id));
   }
   return out;
+};
+
+// Plugins: code rules a project keeps in its own repository. A plugin is a
+// module whose default export is an array of `CodeRuleSpec`; each spec goes
+// through the same `codeRule` constructor as the packaged code rules.
+const isSpec = (value: unknown): value is CodeRuleSpec =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as CodeRuleSpec).id === "string" &&
+  typeof (value as CodeRuleSpec).check === "function";
+
+export const loadPlugins = async (
+  root: string,
+  files: string[]
+): Promise<Rule[]> => {
+  const rules: Rule[] = [];
+  for (const file of files) {
+    const module: unknown = await import(pathToFileURL(file).href);
+    const specs = (module as { default?: unknown }).default;
+    if (!Array.isArray(specs) || !specs.every(isSpec)) {
+      throw new InputError(
+        "INVALID_CONFIG",
+        `taste-lint.config.json: plugin ${file} must default-export an array of code rules, each with an id and a check function.`,
+        { field: "plugins", path: file }
+      );
+    }
+    const name = toPosix(path.relative(root, file));
+    for (const spec of specs) {
+      try {
+        rules.push(codeRule(spec, name));
+      } catch (error) {
+        const invalid = new InputError(
+          "INVALID_RULE",
+          (error as Error).message,
+          { file }
+        );
+        invalid.cause = error;
+        throw invalid;
+      }
+    }
+  }
+  return rules;
 };

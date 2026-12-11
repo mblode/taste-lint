@@ -5,8 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { DOC_TYPES } from "../types.js";
-import type { Config, DocType } from "../types.js";
+import { CONFIG_RULE_STATUSES, DOC_TYPES } from "../types.js";
+import type { Config, ConfigRuleStatus, DocType } from "../types.js";
 import { InputError } from "./errors.js";
 import { matchesAny, toPosix } from "./glob.js";
 
@@ -83,6 +83,8 @@ export interface UserConfig {
   components?: { skip?: string[]; unwrap?: string[] };
   tailwind?: { theme?: Record<string, string> };
   rules?: string[];
+  plugins?: string[];
+  ruleStatus?: Record<string, ConfigRuleStatus>;
 }
 
 const invalid = (key: string, expected: string): never => {
@@ -128,6 +130,8 @@ export function validateConfig(raw: unknown): asserts raw is UserConfig {
       "components",
       "tailwind",
       "rules",
+      "plugins",
+      "ruleStatus",
     ],
     ""
   );
@@ -139,6 +143,17 @@ export function validateConfig(raw: unknown): asserts raw is UserConfig {
   }
   if (value.rules !== undefined) {
     strings(value.rules, "rules");
+  }
+  if (value.plugins !== undefined) {
+    strings(value.plugins, "plugins");
+  }
+  if (value.ruleStatus !== undefined) {
+    const statuses = object(value.ruleStatus, "ruleStatus");
+    for (const [id, status] of Object.entries(statuses)) {
+      if (!CONFIG_RULE_STATUSES.includes(status as ConfigRuleStatus)) {
+        invalid(`ruleStatus.${id}`, CONFIG_RULE_STATUSES.join(" or "));
+      }
+    }
   }
   if (
     value.smartQuotesAtBuild !== undefined &&
@@ -184,9 +199,14 @@ export function validateConfig(raw: unknown): asserts raw is UserConfig {
   }
 }
 
-// A rule directory may start with ~ or name environment variables, so a
+// A config path may start with ~ or name environment variables, so a
 // personal voice pack can live outside the repository ($GHOSTWRITER_HOME).
-const ruleDir = (root: string, raw: string): string => {
+const configPath = (
+  root: string,
+  raw: string,
+  field: "rules" | "plugins",
+  kind: "directory" | "file"
+): string => {
   const expanded = raw
     .replace(/^~(?=$|\/)/u, os.homedir())
     .replaceAll(/\$\{?(\w+)\}?/gu, (_, name: string) => {
@@ -194,21 +214,22 @@ const ruleDir = (root: string, raw: string): string => {
       if (!value) {
         throw new InputError(
           "INVALID_CONFIG",
-          `taste-lint.config.json: rules entry ${raw} names ${name}, which is not set.`,
-          { field: "rules", variable: name }
+          `taste-lint.config.json: ${field} entry ${raw} names ${name}, which is not set.`,
+          { field, variable: name }
         );
       }
       return value;
     });
-  const dir = path.resolve(root, expanded);
-  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
+  const abs = path.resolve(root, expanded);
+  const stat = fs.statSync(abs, { throwIfNoEntry: false });
+  if (kind === "directory" ? !stat?.isDirectory() : !stat?.isFile()) {
     throw new InputError(
       "INVALID_CONFIG",
-      `taste-lint.config.json: rules entry ${raw} is not a directory (${dir}).`,
-      { field: "rules", path: dir }
+      `taste-lint.config.json: ${field} entry ${raw} is not a ${kind} (${abs}).`,
+      { field, path: abs }
     );
   }
-  return dir;
+  return abs;
 };
 
 export const loadConfig = (
@@ -253,8 +274,14 @@ export const loadConfig = (
     },
     docTypes: [...(user.docTypes ?? []), ...defaults, ...DEFAULT_DOC_TYPES],
     exclude: user.exclude ?? [],
+    plugins: (user.plugins ?? []).map((raw) =>
+      configPath(absRoot, raw, "plugins", "file")
+    ),
     root: absRoot,
-    rules: (user.rules ?? []).map((raw) => ruleDir(absRoot, raw)),
+    ruleStatus: user.ruleStatus ?? {},
+    rules: (user.rules ?? []).map((raw) =>
+      configPath(absRoot, raw, "rules", "directory")
+    ),
     smartQuotesAtBuild:
       typeof user.smartQuotesAtBuild === "boolean"
         ? user.smartQuotesAtBuild

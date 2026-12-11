@@ -21,6 +21,20 @@
         "type": "string"
       }
     },
+    "plugins": {
+      "description": "Modules that add code rules from your own repository. Each default-exports an array of CodeRuleSpec (from taste-lint). Paths resolve from the scan root; a leading ~ and $VARS expand. A .ts plugin relies on Node's type stripping.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ruleStatus": {
+      "description": "Status per rule id, over the packaged status and tuning. active lets a rule's findings fail a run; review-only keeps them as review notes.",
+      "type": "object",
+      "additionalProperties": {
+        "enum": ["active", "review-only"]
+      }
+    },
     "components": {
       "type": "object",
       "additionalProperties": false,

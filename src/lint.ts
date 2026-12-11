@@ -22,7 +22,7 @@ import { FIXES } from "./reduce/fixes.js";
 import type { FixFunction } from "./reduce/fixes.js";
 import { buildScorecard } from "./reduce/scorecard.js";
 import { applySuppressions } from "./reduce/suppress.js";
-import { loadRules, resolveRulesDir } from "./rules/load.js";
+import { loadPlugins, loadRules, resolveRulesDir } from "./rules/load.js";
 import {
   changedLines,
   stagedFiles,
@@ -148,7 +148,9 @@ export const runLint = async (
   const profile = options.profile ? profileFor(options.profile) : undefined;
   const loaded = loadRules(rulesDir, {
     extraDirs: config.rules,
+    extraRules: await loadPlugins(config.root, config.plugins ?? []),
     only: options.only,
+    ruleStatus: config.ruleStatus,
   });
   const rules =
     profile && !options.only?.length ? profileRules(profile, loaded) : loaded;

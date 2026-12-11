@@ -27,4 +27,4 @@ review:
   exceptions: Dynamically loaded options, dependent choices, or a documented platform constraint can require a select.
   evidence: The complete option source, dynamic branches, and the task requiring comparison.
   verification: Confirm all choices remain available and selection, keyboard input, and form submission work.
-  sourceHash: 27a538b79822010d59162d9b86f6810be2b92e4bbd3da5cd91ebbf1c0cf8869b
+  sourceHash: 6a7af2f874360172fc4b3c44fe672f4212573b97984122a939b5adad75712034

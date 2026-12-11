@@ -108,6 +108,8 @@ it("keeps config schema fields and document types in sync", async () => {
     components: { skip: [], unwrap: [] },
     docTypes: [{ glob: "**/*.md", type: "reference" }],
     exclude: ["docs/**"],
+    plugins: ["taste/house.ts"],
+    ruleStatus: { "engineering-type-bypass": "active" },
     rules: ["~/voice"],
     smartQuotesAtBuild: false,
     tailwind: { theme: { sm: "14px" } },
@@ -122,6 +124,8 @@ it("keeps config schema fields and document types in sync", async () => {
     { docTypes: [{ glob: "*", type: "bogus" }] },
     { tailwind: { theme: { sm: 14 } } },
     { rules: "voice" },
+    { plugins: "taste/house.ts" },
+    { ruleStatus: { "engineering-type-bypass": "error" } },
   ]) {
     expect(() => validateConfig(bad)).toThrow(/taste-lint.config.json/);
   }
