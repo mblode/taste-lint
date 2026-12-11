@@ -5,7 +5,7 @@ categoryId: ci-pipeline
 source:
   repo: mblode/agent-skills
   path: skills/ci-speedup/references/levers.md
-  line: 31
+  line: 33
 scope:
   include:
     - "**/.github/workflows/*.{yml,yaml}"
@@ -25,7 +25,7 @@ review:
   exceptions: Workflows that run rarely, or runners with a warm local cache.
   evidence: Install time in recent runs.
   verification: Add the cache and compare install time over two runs.
-  sourceHash: 789455f9421f0f6a05c8d9c28a1f98d97c0390ffd71390156f3ebec059778f70
+  sourceHash: 0c65df2e5f7959714ca334fcd208b154f1993d1733255ed829f5c6ef1a00352b
 handWritten:
   - mechanical
   - fix

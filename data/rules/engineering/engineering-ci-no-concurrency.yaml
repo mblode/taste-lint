@@ -26,7 +26,7 @@ review:
   exceptions: Workflows whose runs are cheap and fast enough that overlap costs nothing.
   evidence: How long the workflow runs and how often pushes supersede each other.
   verification: Push twice to a pull request and confirm the first run is cancelled, and that a run on main is never cancelled.
-  sourceHash: 322c7297fc92adc995ecac4725fefff063f4f31b21f3929e2bc19f245f0b210d
+  sourceHash: cd6e0de19bddb85c8fe28e633c5fe61f5f7f132ea13cdabf0d88b7c7fe1aa5c5
 handWritten:
   - mechanical
   - fix
