@@ -23,6 +23,14 @@ import type { Severity } from "../types.js";
 
 const quote = (value: string) => `'${value.replaceAll("'", "'\"'\"'")}'`;
 
+export const lintTargets = (
+  paths: string[],
+  options: { profile?: ProfileName; staged?: boolean; url?: string }
+): string[] =>
+  paths.length === 0 && options.profile && !options.staged && !options.url
+    ? ["."]
+    : paths;
+
 export function registerLintCommand(program: Command): void {
   program
     .command("lint")
@@ -117,10 +125,7 @@ export function registerLintCommand(program: Command): void {
           selector: string;
         }
       ) => {
-        const targets =
-          paths.length === 0 && options.profile && !options.staged
-            ? ["."]
-            : paths;
+        const targets = lintTargets(paths, options);
         if (options.staged && (options.url || paths.length > 0)) {
           throw new InputError(
             "INVALID_ARGUMENT",

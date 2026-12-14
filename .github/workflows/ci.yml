@@ -44,13 +44,41 @@ jobs:
       - name: Verify
         run: npm run verify:cli
 
-      - name: Checkout current agent-skills catalogue
+      - name: Checkout pinned agent-skills catalogue
+        uses: actions/checkout@v6
+        with:
+          repository: mblode/agent-skills
+          ref: 6e591042c56b80dab013822d4d17f4cb0d143dcc
+          path: .work/agent-skills
+
+      - name: Check ported rules against the pinned catalogue
+        run: npm run port-rules -- --skills-dir .work/agent-skills --check
+
+  # Compares the ports against the newest catalogue. Kept separate so a source
+  # change in mblode/agent-skills shows as drift to port, not a red release gate.
+  catalogue-latest:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Checkout latest agent-skills catalogue
         uses: actions/checkout@v6
         with:
           repository: mblode/agent-skills
           path: .work/agent-skills
 
-      - name: Check ported rules against the current catalogue
+      - name: Check ported rules against the latest catalogue
         run: npm run port-rules -- --skills-dir .work/agent-skills --check
 
   web:

@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { afterEach, expect, it, vi } from "vitest";
 
+import { lintTargets } from "../commands/lint.js";
 import { runLint } from "../lint.js";
 import { renderSarif } from "../report/sarif.js";
 import {
@@ -231,4 +232,12 @@ it("honours the upstream hero-image ignore without suppressing other files or id
     ["live.tsx", false],
     ["unrelated.tsx", false],
   ]);
+});
+
+it("keeps a URL review scoped to the page unless the user adds a path", () => {
+  expect(lintTargets([], { profile: "product", url: "http://x" })).toEqual([]);
+  expect(
+    lintTargets(["docs"], { profile: "product", url: "http://x" })
+  ).toEqual(["docs"]);
+  expect(lintTargets([], { profile: "product" })).toEqual(["."]);
 });

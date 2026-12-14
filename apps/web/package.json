@@ -21,7 +21,7 @@
     "blode-icons-react": "^1.0.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
-    "next": "16.4.2",
+    "next": "16.4.5",
     "posthog-js": "^1.434.9",
     "react": "19.3.0",
     "react-dom": "19.3.0"
